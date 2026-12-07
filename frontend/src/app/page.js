@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -22,8 +23,9 @@ import {
 
 export default function AuthPage() {
   const router = useRouter();
-  const [step, setStep] = useState("welcome"); // "welcome" | "auth"
-  const [mode, setMode] = useState("login"); // "login" | "register"
+
+  const [step, setStep] = useState("welcome");
+  const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +33,11 @@ export default function AuthPage() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // Public visitors can enter without logging in
+  const enterLibrary = () => {
+    router.push("/dashboard");
+  };
 
   const openAuth = (targetMode = "login") => {
     setMode(targetMode);
@@ -49,7 +56,11 @@ export default function AuthPage() {
     setBusy(true);
 
     try {
-      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const endpoint =
+        mode === "login"
+          ? "/api/auth/login"
+          : "/api/auth/register";
+
       const payload =
         mode === "login"
           ? { email, password }
@@ -57,16 +68,27 @@ export default function AuthPage() {
 
       const r = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(payload),
       });
+
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Authentication failed");
+
+      if (!r.ok) {
+        throw new Error(d.error || "Authentication failed");
+      }
 
       if (d.user) {
-        localStorage.setItem("mindspace_user", JSON.stringify(d.user));
+        localStorage.setItem(
+          "mindspace_user",
+          JSON.stringify(d.user)
+        );
       }
+
       router.push("/dashboard");
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -76,7 +98,8 @@ export default function AuthPage() {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center px-3.5 py-6 sm:p-6 overflow-hidden text-zinc-900 select-none">
-      {/* 1. Ambient Animated Video Background (with High-Res Fallback Poster) */}
+
+      {/* 1. Ambient Animated Video Background */}
       <video
         autoPlay
         loop
@@ -95,7 +118,7 @@ export default function AuthPage() {
         />
       </video>
 
-      {/* 2. Fallback Static Image Layer (ensures rich visual even on restricted networks) */}
+      {/* 2. Fallback Static Image Layer */}
       <div
         className="fixed inset-0 -z-40 bg-cover bg-center bg-no-repeat"
         style={{
@@ -103,26 +126,27 @@ export default function AuthPage() {
         }}
       />
 
-      {/* 3. Deep Twilight & Animated Aurora Gradient Overlay */}
+      {/* 3. Gradient Overlay */}
       <div className="fixed inset-0 -z-20 bg-gradient-to-br from-[#0f0a1f]/80 via-[#1d1438]/72 to-[#2a183b]/82 backdrop-blur-[2px]" />
+
       <div className="fixed -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl animate-pulse -z-10 pointer-events-none" />
+
       <div className="fixed -bottom-32 -right-32 w-96 h-96 rounded-full bg-amber-500/20 blur-3xl animate-pulse -z-10 pointer-events-none" />
 
-      {/* STEP 1: WELCOME GREETING HERO SCREEN */}
+      {/* STEP 1: PUBLIC WELCOME SCREEN */}
       {step === "welcome" ? (
+
         <div className="w-full max-w-2xl text-center text-white px-4 py-8 sm:p-10 rounded-[32px] bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl shadow-black/40 transition-all duration-500">
-          {/* Top Glowing Pill */}
+
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-amber-200 text-xs font-semibold mb-6">
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>Next-Gen Digital & Physical Library Portal</span>
           </div>
 
-          {/* Animated Brand Emblem */}
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-orange-500/30">
             <BookOpen className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
           </div>
 
-          {/* Welcome Headline */}
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
             Welcome to{" "}
             <span className="bg-gradient-to-r from-amber-300 via-orange-300 to-indigo-200 bg-clip-text text-transparent">
@@ -131,32 +155,50 @@ export default function AuthPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-indigo-100/85 max-w-lg mx-auto mt-4 leading-relaxed">
-            Step into a distraction-free academic sanctuary. Access protected 4-day digital PDF editions, check real-time physical shelf stock, and organize private study notes.
+            Explore our academic library and discover books through
+            their titles and cover images. Sign in to access digital
+            books, physical reservations, and your private study notes.
           </p>
 
-          {/* Compact Live Feature Chips */}
+          {/* Feature Chips */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 mt-7">
+
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-white">
-              <Users className="w-3.5 h-3.5 text-emerald-300" /> 30-Seat Live Concurrency
+              <Users className="w-3.5 h-3.5 text-emerald-300" />
+              30-Seat Live Concurrency
             </span>
+
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-white">
-              <Clock className="w-3.5 h-3.5 text-amber-300" /> 4-Day Instant PDF Access
+              <Clock className="w-3.5 h-3.5 text-amber-300" />
+              4-Day Instant PDF Access
             </span>
+
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-white">
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-300" /> Private Study Vault
+              <ShieldCheck className="w-3.5 h-3.5 text-sky-300" />
+              Private Study Vault
             </span>
+
           </div>
 
-          {/* Primary Action Buttons */}
+          {/* PUBLIC ENTRY AND AUTH BUTTONS */}
           <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
+
             <button
               type="button"
-              onClick={() => openAuth("login")}
+              onClick={enterLibrary}
               className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-xl shadow-orange-600/30 transition-all hover:scale-[1.02] active:scale-95"
             >
               <Library className="w-4 h-4" />
-              <span>Enter Library Portal</span>
+              <span>Explore Library</span>
               <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openAuth("login")}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-semibold transition-all"
+            >
+              Sign In
             </button>
 
             <button
@@ -164,20 +206,31 @@ export default function AuthPage() {
               onClick={() => openAuth("register")}
               className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-semibold transition-all"
             >
-              Create Student / Faculty ID
+              Create Account
             </button>
+
           </div>
+
+          <p className="text-xs text-indigo-100/70 mt-5">
+            Browse the public catalog. Login is required for protected features.
+          </p>
+
         </div>
+
       ) : (
-        /* STEP 2: RESPONSIVE SPLIT AUTH CARD */
+
+        /* STEP 2: LOGIN / REGISTER CARD */
         <div className="w-full max-w-4xl bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-[30px] border border-white/80 shadow-2xl shadow-black/40 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-          {/* Left Brand & Feature Showcase Panel */}
+
+          {/* LEFT BRAND PANEL */}
           <div className="lg:col-span-5 bg-gradient-to-br from-[#1a132e] via-[#261a42] to-[#331e47] text-white p-5 sm:p-8 lg:p-9 flex flex-col justify-between relative overflow-hidden">
+
             <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl pointer-events-none" />
+
             <div className="absolute -bottom-20 -left-20 w-56 h-56 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
 
             <div className="relative z-10">
-              {/* Back to Welcome Button */}
+
               <button
                 type="button"
                 onClick={() => setStep("welcome")}
@@ -188,9 +241,11 @@ export default function AuthPage() {
               </button>
 
               <div className="flex items-center gap-3 mb-4 lg:mb-7">
+
                 <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-black/30 shrink-0">
                   <BookOpen className="w-5 h-5 text-white" />
                 </div>
+
                 <div>
                   <span className="font-bold text-base sm:text-lg tracking-tight block leading-none">
                     Mind Space
@@ -199,18 +254,23 @@ export default function AuthPage() {
                     Academic & Digital Library
                   </span>
                 </div>
+
               </div>
 
               <h2 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold leading-snug tracking-tight">
                 Your Academic & Digital Reading Workspace
               </h2>
+
               <p className="hidden sm:block text-xs sm:text-sm text-indigo-100/80 mt-2.5 leading-relaxed">
-                Instant access to protected digital PDF editions, physical catalog tracking, and private encrypted study notes.
+                Access digital PDF editions, physical catalog tracking,
+                and private study notes through your account.
               </p>
+
             </div>
 
-            {/* Feature Highlights */}
+            {/* FEATURE HIGHLIGHTS */}
             <div className="relative z-10 grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-3 mt-5 lg:mt-8 pt-4 lg:pt-6 border-t border-white/10">
+
               <div className="flex flex-col lg:flex-row items-center text-center lg:text-left gap-1.5 lg:gap-3 bg-white/5 lg:bg-transparent p-2 lg:p-0 rounded-xl">
                 <div className="w-7 h-7 lg:w-8 lg:h-8 rounded-lg lg:rounded-xl bg-white/10 text-amber-300 flex items-center justify-center shrink-0">
                   <Clock className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
@@ -252,13 +312,16 @@ export default function AuthPage() {
                   </p>
                 </div>
               </div>
+
             </div>
           </div>
 
-          {/* Right Interactive Auth Form Panel */}
+          {/* RIGHT AUTH FORM */}
           <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-center bg-white">
-            {/* Interactive Mode Switcher Pill */}
+
+            {/* LOGIN / REGISTER SWITCH */}
             <div className="grid grid-cols-2 sm:inline-flex p-1 rounded-2xl bg-[#f3f1ff] border border-indigo-100 mb-5 sm:mb-6 w-full sm:w-auto sm:self-start">
+
               <button
                 type="button"
                 onClick={() => switchMode("login")}
@@ -270,6 +333,7 @@ export default function AuthPage() {
               >
                 Sign In
               </button>
+
               <button
                 type="button"
                 onClick={() => switchMode("register")}
@@ -281,17 +345,23 @@ export default function AuthPage() {
               >
                 Create Account
               </button>
+
             </div>
 
             <div className="mb-5">
+
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#1f1635] tracking-tight">
-                {mode === "login" ? "Welcome back" : "Join Mind Space Library"}
+                {mode === "login"
+                  ? "Welcome back"
+                  : "Join Mind Space Library"}
               </h1>
+
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 {mode === "login"
                   ? "Sign in with your credentials to access your books."
                   : "Create a student or faculty account to start reading."}
               </p>
+
             </div>
 
             {error && (
@@ -305,30 +375,37 @@ export default function AuthPage() {
             )}
 
             <form onSubmit={submit} className="space-y-3.5 sm:space-y-4">
+
               {mode === "register" && (
                 <>
+                  {/* FULL NAME */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
                       Full Name
                     </label>
+
                     <div className="relative">
                       <User className="w-4 h-4 text-indigo-400 absolute left-3.5 top-3.5 sm:top-3" />
+
                       <input
                         type="text"
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Arpa Chy"
+                        placeholder="Enter your full name"
                         className="w-full pl-10 pr-4 py-3 sm:py-2.5 bg-[#f7f6ff] border border-indigo-100 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
                       />
                     </div>
                   </div>
 
+                  {/* ACCOUNT ROLE */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
                       Account Role
                     </label>
+
                     <div className="grid grid-cols-2 gap-2.5">
+
                       <button
                         type="button"
                         onClick={() => setRole("student")}
@@ -341,6 +418,7 @@ export default function AuthPage() {
                         <BookOpen className="w-3.5 h-3.5" />
                         Student
                       </button>
+
                       <button
                         type="button"
                         onClick={() => setRole("faculty")}
@@ -353,17 +431,21 @@ export default function AuthPage() {
                         <GraduationCap className="w-3.5 h-3.5" />
                         Faculty
                       </button>
+
                     </div>
                   </div>
                 </>
               )}
 
+              {/* EMAIL */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Email Address
                 </label>
+
                 <div className="relative">
                   <Mail className="w-4 h-4 text-indigo-400 absolute left-3.5 top-3.5 sm:top-3" />
+
                   <input
                     type="email"
                     required
@@ -375,12 +457,15 @@ export default function AuthPage() {
                 </div>
               </div>
 
+              {/* PASSWORD */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Password <span className="font-normal text-slate-400">(8+ characters)</span>
                 </label>
+
                 <div className="relative">
                   <Lock className="w-4 h-4 text-indigo-400 absolute left-3.5 top-3.5 sm:top-3" />
+
                   <input
                     type={showPass ? "text" : "password"}
                     required
@@ -390,17 +475,21 @@ export default function AuthPage() {
                     placeholder="••••••••"
                     className="w-full pl-10 pr-11 py-3 sm:py-2.5 bg-[#f7f6ff] border border-indigo-100 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPass((prev) => !prev)}
                     aria-label={showPass ? "Hide password" : "Show password"}
                     className="absolute right-3 top-3 sm:top-2.5 p-1 text-slate-400 hover:text-indigo-700 transition"
                   >
-                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPass
+                      ? <EyeOff className="w-4 h-4" />
+                      : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
+              {/* SUBMIT */}
               <button
                 type="submit"
                 disabled={busy}
@@ -408,19 +497,25 @@ export default function AuthPage() {
               >
                 {mode === "login" ? (
                   <>
-                    <span>{busy ? "Signing in..." : "Sign In to Library"}</span>
+                    <span>
+                      {busy ? "Signing in..." : "Sign In to Library"}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    <span>{busy ? "Creating account..." : "Create Library Account"}</span>
+                    <span>
+                      {busy ? "Creating account..." : "Create Library Account"}
+                    </span>
                   </>
                 )}
               </button>
+
             </form>
 
             <p className="mt-5 text-center text-xs text-slate-500">
+
               {mode === "login" ? (
                 <>
                   New to Mind Space Library?{" "}
@@ -444,7 +539,9 @@ export default function AuthPage() {
                   </button>
                 </>
               )}
+
             </p>
+
           </div>
         </div>
       )}

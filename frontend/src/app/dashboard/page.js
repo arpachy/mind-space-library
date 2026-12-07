@@ -113,7 +113,7 @@ function getBookTheme(book) {
   return { ...theme, imageUrl };
 }
 
-function BookCover({ book, isList }) {
+function BookCover({ book, isList, isPublic = false }) {
   const [imgFailed, setImgFailed] = useState(false);
   const theme = getBookTheme(book);
 
@@ -139,14 +139,14 @@ function BookCover({ book, isList }) {
           </span>
           <div>
             <p className="font-bold text-xs sm:text-sm leading-snug line-clamp-2">{book.title}</p>
-            <p className="text-[10px] opacity-75 mt-1">{book.author}</p>
+            {!isPublic && <p className="text-[10px] opacity-75 mt-1">{book.author}</p>}
           </div>
         </div>
       )}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
 
-      <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+      {!isPublic && <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
         {book.hasDigital ? (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-bold bg-emerald-500 text-white shadow-sm">
             <FileText className="w-3 h-3" /> PDF
@@ -156,7 +156,7 @@ function BookCover({ book, isList }) {
             Print
           </span>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -165,6 +165,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const searchInputRef = useRef(null);
   const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [q, setQ] = useState("");
@@ -182,6 +183,7 @@ export default function DashboardPage() {
   // University Store Cart & FCFS Checkout State
   const [cart, setCart] = useState([]); // [{ bookId, title, author, priceBdt, maxCopies, quantity }]
   const [cartOpen, setCartOpen] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState(false);
   const [studentId, setStudentId] = useState("");
   const [department, setDepartment] = useState("");
   const [phone, setPhone] = useState("");
@@ -215,11 +217,24 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    let active = true;
+
     fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setUser(d.user))
-      .catch(() => router.push("/"));
-  }, [router]);
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active) setUser(d?.user || null);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -236,20 +251,28 @@ export default function DashboardPage() {
   }, [q, cat]);
 
   const loadOrders = useCallback(async () => {
-    try {
-      const r = await fetch("/api/orders");
-      if (r.ok) {
-        const d = await r.json();
-        setOrders(d.orders || []);
-      }
-    } catch {}
-  }, []);
+  if (!studentId) return;
+
+  try {
+    const r = await fetch(
+      `/api/orders?studentId=${encodeURIComponent(studentId)}`
+    );
+
+    if (r.ok) {
+      const d = await r.json();
+      setOrders(d.orders || []);
+    }
+  } catch (err) {
+    console.error("Could not load orders:", err);
+  }
+}, [studentId]);
 
   useEffect(() => {
-    if (!user) return;
     const t = setTimeout(load, 250);
     const i = setInterval(load, 15000);
-    loadOrders();
+
+    if (user) loadOrders();
+
     return () => {
       clearTimeout(t);
       clearInterval(i);
@@ -257,6 +280,10 @@ export default function DashboardPage() {
   }, [user, load, loadOrders]);
 
   const readDigital = async (book) => {
+    if (!user) {
+      say("error", "Please log in to access PDF reading.");
+      return;
+    }
     setBusy(book.id);
     try {
       const r = await fetch(`/api/books/${book.id}/read`, { method: "POST" });
@@ -279,6 +306,10 @@ export default function DashboardPage() {
 
   // Cart & Bulk Discount Helpers (2-4 books = 15%, 5+ books = 25%)
   const addToCart = (book) => {
+    if (!user) {
+      say("error", "Please log in to reserve physical books.");
+      return;
+    }
     if (Number(book.physicalCopies) <= 0) {
       say("error", `"${book.title}" is currently sold out.`);
       return;
@@ -332,39 +363,57 @@ export default function DashboardPage() {
   const discountAmount = (cartSubtotal * discountPercent) / 100;
   const cartFinalTotal = cartSubtotal - discountAmount;
 
-  const submitOrder = async (e) => {
-    e.preventDefault();
-    if (cart.length === 0) return;
-    setPlacingOrder(true);
-    try {
-      const r = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studentId,
-          department,
-          phone,
-          pickupNote,
-          items: cart.map((i) => ({ bookId: i.bookId, quantity: i.quantity })),
-        }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Order failed");
+ 
+const submitOrder = async (e) => {
+  e.preventDefault();
 
-      say("success", d.message);
-      setCart([]);
-      setPickupNote("");
-      setCartOpen(false);
-      setNavTab("orders");
-      load();
-      loadOrders();
-    } catch (err) {
-      say("error", err.message);
-      load();
-    } finally {
-      setPlacingOrder(false);
+  if (!user) {
+    say("error", "Please log in to place an order.");
+    return;
+  }
+
+  if (cart.length === 0) return;
+
+  setPlacingOrder(true);
+
+  try {
+    const r = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentId,
+        department,
+        phone,
+        pickupNote,
+        items: cart.map((i) => ({
+          bookId: i.bookId,
+          quantity: i.quantity,
+        })),
+      }),
+    });
+
+    const d = await r.json();
+
+    if (!r.ok) {
+      throw new Error(d.error || "Order failed");
     }
-  };
+
+   setCart([]);
+setPickupNote("");
+setCartOpen(false);
+setNavTab("orders");
+load();
+loadOrders();
+
+setOrderSuccess(true);
+
+  } catch (err) {
+    say("error", err.message);
+    load();
+  } finally {
+    setPlacingOrder(false);
+  }
+};
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -372,8 +421,7 @@ export default function DashboardPage() {
     router.push("/");
   };
 
-  if (!user) return null;
-  const isFaculty = user.role === "faculty";
+  const isFaculty = user?.role === "faculty";
   const isList = layout === "list";
 
   const visibleBooks = books.filter((b) => {
@@ -383,6 +431,121 @@ export default function DashboardPage() {
   });
 
   const digitalCount = books.filter((b) => b.hasDigital).length;
+
+  // Visitors can browse the public catalog, but only see book covers and titles.
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f3f1ff] text-[#1f1635]">
+        <p className="text-sm font-semibold">Loading Mind Space Library...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="relative min-h-screen text-zinc-900 overflow-x-hidden">
+        <div
+          className="fixed inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: 'url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1920&q=80")',
+          }}
+        />
+        <div className="fixed inset-0 -z-10 bg-gradient-to-br from-[#dad4ff]/75 via-[#ece9ff]/75 to-[#d8e3ff]/80 backdrop-blur-[2px]" />
+
+        <main className="max-w-7xl mx-auto min-h-screen px-4 py-8 sm:px-7">
+          <header className="flex flex-wrap items-center justify-between gap-4 bg-white/90 backdrop-blur-md rounded-2xl border border-white p-4 sm:px-6 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="font-extrabold text-lg text-[#1f1635]">Mind Space Library</h1>
+                <p className="text-xs text-slate-500">Public Book Catalog</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                className="px-4 py-2 rounded-xl bg-[#1f1635] text-white text-xs font-bold hover:bg-indigo-700 transition"
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold hover:opacity-90 transition"
+              >
+                Create Account
+              </button>
+            </div>
+          </header>
+
+          <section className="mt-8">
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Explore</p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1f1635] mt-1">Browse Our Book Collection</h2>
+              <p className="text-sm text-slate-600 mt-2">
+                Explore book covers and titles. Please log in to read PDFs, save books, or reserve physical copies.
+              </p>
+            </div>
+
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-white p-4 sm:p-5 shadow-lg mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    ref={searchInputRef}
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search book titles..."
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-indigo-100 bg-[#f8f7ff] text-sm outline-none focus:border-indigo-400"
+                  />
+                </div>
+                <select
+                  value={cat}
+                  onChange={(e) => setCat(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-indigo-100 bg-[#f8f7ff] text-sm outline-none focus:border-indigo-400"
+                >
+                  <option value="All">All Categories</option>
+                  {categories.map((category) => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-16 bg-white/90 rounded-2xl">
+                <p className="text-sm font-semibold text-slate-600">Loading books...</p>
+              </div>
+            ) : books.length === 0 ? (
+              <div className="text-center py-16 bg-white/90 rounded-2xl">
+                <Library className="w-10 h-10 mx-auto text-indigo-300 mb-3" />
+                <p className="font-bold text-[#1f1635]">No books found</p>
+                <p className="text-sm text-slate-500 mt-1">Try another title or category.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
+                {books.map((book) => (
+                  <article key={book.id} className="bg-white/95 rounded-2xl border border-white shadow-lg p-3 sm:p-4">
+                    <BookCover book={book} isList={false} isPublic={true} />
+                    <h3 className="mt-3 text-sm sm:text-base font-bold text-[#1f1635] leading-snug line-clamp-2">
+                      {book.title}
+                    </h3>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <footer className="text-center text-xs text-slate-600 py-8">
+            Log in to access protected library features.
+          </footer>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen text-zinc-900 p-0 lg:p-6 overflow-x-hidden">
@@ -588,12 +751,12 @@ export default function DashboardPage() {
 
       {/* RIGHT SLIDE-OVER: UNIVERSITY FCFS BOOK STORE BAG & PRE-BOOK FORM */}
       {cartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
           <div
-            className="fixed inset-0 bg-[#140e24]/50 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#140e24]/55 backdrop-blur-sm"
             onClick={() => setCartOpen(false)}
           />
-          <aside className="relative w-full max-w-md h-full bg-white shadow-2xl z-10 flex flex-col justify-between overflow-hidden">
+          <aside className="relative w-full max-w-3xl max-h-[94vh] rounded-3xl bg-white shadow-2xl z-10 flex flex-col overflow-hidden">
             {/* Drawer Header */}
             <div className="bg-gradient-to-r from-[#1f1635] to-[#2e204f] text-white px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -646,7 +809,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Scrollable Cart Items + University Student Form */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-5">
               {cart.length === 0 ? (
                 <div className="text-center py-12 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200">
                   <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
@@ -781,6 +944,44 @@ export default function DashboardPage() {
                   </form>
                 </>
               )}
+
+              {/* Browse and add more available print books without leaving the order window */}
+              <section className="pt-4 border-t border-slate-100 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#1f1635]">Add More Books</h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Choose additional available print copies for this order</p>
+                  </div>
+                  <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">{books.filter((b) => Number(b.physicalCopies) > 0).length} available titles</span>
+                </div>
+                {books.filter((book) => Number(book.physicalCopies) > 0).length === 0 ? (
+                  <p className="text-xs text-slate-500 bg-slate-50 rounded-xl p-3">No print books are currently available.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {books.filter((book) => Number(book.physicalCopies) > 0).map((book) => {
+                      const selected = cart.find((item) => item.bookId === book.id);
+                      const atLimit = selected && selected.quantity >= Number(book.physicalCopies);
+                      return (
+                        <div key={book.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-zinc-900 truncate">{book.title}</p>
+                            <p className="text-[11px] text-slate-500 truncate">{book.author} · {book.priceBdt} BDT</p>
+                            <p className="text-[10px] text-emerald-700 font-semibold mt-0.5">{book.physicalCopies} copies available</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => addToCart(book)}
+                            disabled={Boolean(atLimit)}
+                            className="shrink-0 px-3 py-2 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition"
+                          >
+                            {atLimit ? "Max added" : selected ? "Add one more" : "+ Add"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </div>
 
             {/* Sticky Price Breakdown & Confirm CTA */}
@@ -1473,6 +1674,41 @@ export default function DashboardPage() {
           )}
         </main>
       </div>
+      {/* Modern centered order success confirmation - shown only after API success */}
+      {orderSuccess && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#140e24]/45 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-success-title"
+            className="w-full max-w-md rounded-[28px] bg-white px-7 py-9 sm:px-10 text-center shadow-2xl border border-white animate-[fadeIn_.35s_ease-out]"
+          >
+            <div className="mx-auto mb-5 w-16 h-16 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center shadow-sm">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-violet-600 mb-2">Mind Space Library</p>
+            <h2 id="order-success-title" className="text-2xl sm:text-3xl font-extrabold text-[#1f1635]">Thank You! 🎉</h2>
+            <p className="text-sm text-slate-500 mt-3 leading-relaxed">Your order is officially confirmed.</p>
+            <div className="my-6 border-t border-slate-100" />
+            <p className="text-sm font-semibold text-[#1f1635]">Happy Reading! 📚</p>
+            <button
+              type="button"
+              onClick={() => {
+                setOrderSuccess(false);
+                setNavTab("all");
+                setQ("");
+                setCat("All");
+              }}
+              className="w-full mt-7 py-3 px-5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-sm font-bold shadow-lg shadow-violet-500/20 transition"
+            >
+              
+              Explore More Books
+            </button>
+            <p className="text-[10px] text-slate-400 font-semibold tracking-wider mt-5">MIND SPACE LIBRARY</p>
+          </section>
+        </div>
+      )}
+
     </div>
   );
 }

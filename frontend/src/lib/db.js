@@ -1,3 +1,4 @@
+
 import { Pool } from "pg";
 
 const url = process.env.DATABASE_URL;
@@ -20,7 +21,7 @@ export function ensureOrderTables() {
       .query(`
         CREATE TABLE IF NOT EXISTS book_orders (
           id SERIAL PRIMARY KEY,
-          user_id INTEGER NOT NULL REFERENCES users(id),
+          user_id INTEGER REFERENCES users(id),
           student_id VARCHAR(50) NOT NULL,
           department VARCHAR(100) NOT NULL,
           phone VARCHAR(30) NOT NULL,
@@ -40,11 +41,15 @@ export function ensureOrderTables() {
           quantity INTEGER NOT NULL,
           unit_price_bdt NUMERIC(10, 2) NOT NULL
         );
+
+        ALTER TABLE book_orders
+        ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id);
       `)
       .catch((err) => {
         orderSchemaReady = null;
         throw err;
       });
   }
+
   return orderSchemaReady;
 }
