@@ -216,25 +216,25 @@ export default function DashboardPage() {
     setTimeout(() => setToast(null), 5000);
   };
 
-  useEffect(() => {
-    let active = true;
+useEffect(() => {
+  let active = true;
 
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active) setUser(d?.user || null);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setAuthChecked(true);
-      });
+  fetch("/api/auth/me")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (active) setUser(d?.user || null);
+    })
+    .catch(() => {
+      if (active) setUser(null);
+    })
+    .finally(() => {
+      if (active) setAuthChecked(true);
+    });
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  return () => {
+    active = false;
+  };
+}, []);
 
   const load = useCallback(async () => {
     try {
@@ -267,17 +267,24 @@ export default function DashboardPage() {
   }
 }, [studentId]);
 
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    const i = setInterval(load, 15000);
+ useEffect(() => {
+  const t = setTimeout(load, 250);
+  const i = setInterval(load, 15000);
 
-    if (user) loadOrders();
+  let orderTimer;
 
-    return () => {
-      clearTimeout(t);
-      clearInterval(i);
-    };
-  }, [user, load, loadOrders]);
+  if (user) {
+    orderTimer = setTimeout(() => {
+      loadOrders();
+    }, 0);
+  }
+
+  return () => {
+    clearTimeout(t);
+    clearInterval(i);
+    clearTimeout(orderTimer);
+  };
+}, [user, load, loadOrders]);
 
   const readDigital = async (book) => {
     if (!user) {
@@ -815,7 +822,7 @@ setOrderSuccess(true);
                   <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
                   <p className="text-sm font-bold text-slate-700">Your order bag is empty</p>
                   <p className="text-xs text-slate-500 mt-1">
-                    Click <strong>"Buy Print"</strong> on any book card to reserve physical copies.
+                    Click <strong>‘Buy Print’</strong> on any book card to reserve physical copies.
                   </p>
                 </div>
               ) : (
@@ -1355,9 +1362,9 @@ setOrderSuccess(true);
                 <div className="text-center bg-white/95 rounded-2xl border border-indigo-100 p-12">
                   <Receipt className="w-10 h-10 text-indigo-300 mx-auto mb-3" />
                   <h3 className="font-semibold text-lg text-[#1f1635]">No print orders yet</h3>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Select "Buy Print" on any book card to reserve physical copies with bulk discounts.
-                  </p>
+                 <p className="text-sm text-slate-500 mt-1">
+  Select &quot;Buy Print&quot; on any book card to reserve physical copies with bulk discounts.
+</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
