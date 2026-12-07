@@ -1,56 +1,121 @@
-# Mind Space Library
-**A Smart Digital Reading & University Book Store Platform**
+
+![Home Page](pic/homepage.png)
+
+# 📚 Mind Space Library 📚
+### A Smart Digital Reading & University Book Store Platform
+
+## About the Project
+
+**Mind Space Library** is a modern web-based academic platform designed to bring university learning resources together in one place. It aims to provide students and faculty members with convenient access to university lecture notes, academic books, digital reading materials, and physical book purchasing facilities.
+
+The platform combines digital reading, physical book reservations, real-time availability tracking, and personal study notes management to create a more organized and accessible academic environment.
+
+> **Demo Project Notice:** Mind Space Library is currently a demonstration project. The books and notes displayed on the platform are sample/demo materials, not actual university textbooks or official lecture notes. Real academic books and institutional lecture materials have not yet been integrated.
+
+## Why This Project Was Built
+
+University students often need access to lecture notes, reference books, and other academic resources throughout their semesters. However, these materials may be scattered across different platforms, making it difficult to find, access, and organize them efficiently.
+
+**The main goal of Mind Space Library is to create a centralized academic resource platform where university students and faculty members can access relevant lecture notes and books in one convenient place.** It is designed to simplify digital learning, improve resource accessibility, reduce manual book reservation difficulties, and make academic materials easier to manage.
+
+This project was developed as a demonstration of how technology can make university library services more accessible, organized, and efficient.
+
+## Key Features & Benefits
+
+### 1. Digital PDF Reading (30-Seat Access)
+
+- Up to **30 students** can access the same digital book simultaneously.
+- Each reading session remains active for 4 days.
+- Automatic seat release allows other students to access the book when a session expires.
+- Helps distribute limited digital resources fairly.
+
+### 2. Faculty Priority Access
+
+- Faculty members can bypass the regular 30-student reading limit.
+- Supports uninterrupted access to digital resources for lecture preparation and academic purposes.
+
+### 3. First-Come, First-Served (FCFS) Campus Book Store
+
+- Students can reserve physical print books online.
+- Student ID, department, and contact information are used during booking.
+- Real-time database locking helps prevent double-booking and stock conflicts.
+- Students can track their orders through the platform.
+
+### 4. Automatic Bulk Discounts
+
+Students receive automatic discounts when purchasing multiple books:
+
+- **2–4 books:** 15% OFF
+- **5 or more books:** 25% OFF
+
+Discounts are calculated automatically based on the total number of books in an order.
+
+### 5. Personal Study Notes Studio
+
+- Provides a built-in space for reading and managing study notes.
+- Students can organize personal study materials.
+- Supports page-wise formulas, summaries, and revision notes.
+
+## Importance in University Education
+
+- **Centralized Academic Resources:** Brings university lecture notes and academic books together in one platform for students and faculty.
+- **Easy Accessibility:** Allows users to access available learning resources from a computer or mobile device.
+- **Better Resource Management:** Provides visibility into digital reading availability and physical book stock.
+- **Fair Digital Access:** Limits simultaneous student reading sessions to distribute resources more efficiently.
+- **Organized Learning:** Helps students keep their study notes and revision materials organized.
+- **Reduced Manual Work:** Demonstrates how digital reservations and automated order tracking can reduce traditional manual library processes.
+
+## Project Preview
+
+The following screenshots demonstrate the platform's interface and major functionalities.
+###  Student Dashboard
+![Student Dashboard](pic/dashboard.png)
+
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | Next.js (App Router), React, Tailwind CSS, Lucide Icons |
+| Backend | Next.js API Routes, Node.js |
+| Database | PostgreSQL |
+| Database Concurrency | FOR UPDATE row-level locking |
+| Authentication | JWT Authentication (HTTP-only cookies) |
+| Password Security | bcryptjs |
+
+## Demo Project Scope
+
+This project demonstrates the core functionality and user experience of a smart university library platform.
+
+Currently, sample books and demonstration notes are used to showcase the system. Actual university lecture notes, institutional books, and official academic resources have not yet been added.
+
+The platform is designed with the future goal of supporting real academic resources so that students and faculty members can access university-related learning materials through a single organized system.
+
+## Quick Setup
+
+1. Clone the repository.
+2. Navigate to the `frontend/` directory.
+3. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+4. Create a `.env.local` file and configure the required environment variables:
+
+   ```env
+   DATABASE_URL=your_database_url
+   JWT_SECRET=your_jwt_secret
+   ```
+
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+6. Open (http://localhost:3000/) in your browser.
 
 ---
 
-### What is Mind Space Library?
-* **All-in-One Academic Hub:** A modern web application designed for schools, colleges, and universities to manage both **digital PDF reading** and **physical print book purchases** from a single platform.
-* **Distraction-Free Reading Space:** Combines an ambient welcome experience, live book availability tracking, a protected PDF reader, and a personal study notes vault.
-
----
-
-### Why This Project Was Built
-* **Limited Copy Bottleneck:** In educational institutions, hundreds of students often need the same reference book at the same time during exams or assignments.
-* **Unfair Stock & Manual Queues:** Traditional campus book counters face stock conflicts, manual booking delays, and lack real-time visibility on remaining copies.
-* **Scattered Study Materials:** Students usually read PDFs in one app and take notes elsewhere, making exam revision disorganized.
-
----
-
-### Key Features & Benefits
-* **30-Seat Digital PDF Access (4-Day Loan):**
-  * Up to **30 students** can read a digital edition simultaneously for 4 days, ensuring fair access without server overload.
-  * Automatic seat release keeps popular books circulating smoothly.
-* **Faculty Priority Override:**
-  * Teachers and faculty members can bypass the 30-seat limit anytime for lecture preparation and research.
-* **First-Come, First-Served (FCFS) Campus Book Store:**
-  * Students can pre-book physical print copies online using their Student ID and department details.
-  * Real-time database locking ensures that whoever orders first gets the copy—eliminating double-booking or stock errors.
-* **Automatic Bulk Discounts for Students:**
-  * **Buy 2–4 books (any mix):** Instant **15% OFF**
-  * **Buy 5+ books (any mix):** Instant **25% OFF**
-* **Private Study Notes Studio:**
-  * Built-in PDF/text reader with a personal encrypted notes vault where students can save page-wise formulas and summaries to their account.
-
----
-
-### Importance in Schools & Universities
-* **24/7 Campus Accessibility:** Students can access textbooks and reserve print copies anytime from mobile or laptop, even outside library hours.
-* **Zero Conflict & Full Transparency:** Live counters (`Active Readers` and `Copies Left`) keep the system completely fair and transparent for everyone.
-* **Cost-Effective for Students:** Tiered bulk discounts encourage group purchases and make semester textbooks more affordable.
-* **Paperless & Organized Administration:** Replaces manual logbooks with automated digital receipts, order tracking, and role-based access control.
-
----
-
-### Tech Stack Used
-* **Frontend:** Next.js (App Router), React, Tailwind CSS, Lucide Icons
-* **Backend:** Next.js API Routes, Node.js
-* **Database:** PostgreSQL (with `FOR UPDATE` row-level concurrency locking)
-* **Security:** JWT Authentication (HTTP-only cookies) & Encrypted Password Hashing (`bcryptjs`)
-
----
-
-### Quick Setup
-1. Clone the repository and navigate into `frontend/`
-2. Run `npm install`
-3. Add `DATABASE_URL` and `JWT_SECRET` in `.env.local`
-4. Start the app with `npm run dev` and open `http://localhost:3000`
+**Mind Space Library — Making University Learning Resources More Accessible, Organized, and Convenient.**
